@@ -58,6 +58,15 @@
         <button class="pill-btn" data-tab="gallery">Kelola Galeri</button>
       </div>
       <section id="orders-tab">
+        <div class="admin-bar">
+          <div class="admin-bar-group">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">Impor Pesanan (JSON)
+              <input type="file" id="input-import-order" accept="application/json,.json" class="hidden" />
+            </label>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-export-order" disabled>Ekspor Pesanan (JSON)</button>
+          </div>
+          <span class="footnote">Ekspor penuh mencakup data privat; simpan file dengan aman dan jangan unggah ke repo.</span>
+        </div>
         <div class="toolbar">
           <div class="filter-pills" id="adm-filters">
             <button class="pill-btn active" data-filter="all">Semua Item</button><button class="pill-btn" data-filter="active">Aktif</button>
@@ -325,6 +334,7 @@
       document.getElementById("btn-copy-link").disabled = !selectedOrderId;
       document.getElementById("btn-add-item").disabled = !selectedOrderId;
       document.getElementById("btn-export-private").disabled = !selectedOrderId;
+      document.getElementById("btn-export-order").disabled = !selectedOrderId;
     }
 
     function attachAdminListeners() {
@@ -537,6 +547,201 @@
         URL.revokeObjectURL(url);
         showToast("Backup privat pesanan diunduh.", "ok");
       } catch (error) { showToast(`Gagal ekspor JSON: ${error.message}`, "err"); }
+    });
+
+    function importedString(value, label, required = false) {
+      if (value == null && !required) return "";
+      if (typeof value !== "string" || (required && !value.trim())) {
+        throw new Error(`${label} harus berupa teks${required ? " dan tidak boleh kosong" : ""}.`);
+      }
+      return value;
+    }
+
+    function importedNumber(value, label, fallback = 0) {
+      if (value == null || value === "") return fallback;
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new Error(`${label} harus berupa angka.`);
+      return number;
+    }
+
+    document.getElementById("btn-export-order").addEventListener("click", async event => {
+      if (!selectedOrderId) return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const [itemSnapshot, privateSnapshot] = await Promise.all([
+          getDocs(collection(db, "orders", selectedOrderId, "items")),
+          getDocs(collection(db, "orders_private", selectedOrderId, "items"))
+        ]);
+        const summaryKeys = ["title", "subtitle", "buyerLabel", "packagePrice", "dpPercent", "dpAmount", "dpStatus", "buildNote", "updatedAt"];
+        const summary = Object.fromEntries(summaryKeys.map(key => [key, selectedOrder[key] ?? ""]));
+        const exportedItems = itemSnapshot.docs
+          .map(itemDoc => ({ id: itemDoc.id, ...itemDoc.data() }))
+          .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
+          .map(item => ({
+            id: item.id,
+            sortOrder: Number(item.sortOrder) || 0,
+            component: item.component || "",
+            productName: item.productName || "",
+            category: item.category || "",
+            origin: item.origin || "",
+            buyerPrice: Number(item.buyerPrice) || 0,
+            enabled: item.enabled !== false,
+            status: item.status || "",
+            courier: item.courier || "",
+            trackingNumber: item.trackingNumber || "",
+            lastLocation: item.lastLocation || "",
+            eta: item.eta || "",
+            publicNote: item.publicNote || "",
+            history: Array.isArray(item.history) ? item.history : []
+          }));
+        const privateItems = Object.fromEntries(privateSnapshot.docs.map(privateDoc => {
+          const value = privateDoc.data();
+          return [privateDoc.id, {
+            modalPrice: Number(value.modalPrice) || 0,
+            shopName: value.shopName || "",
+            productUrl: value.productUrl || "",
+            altUrl: value.altUrl || "",
+            phoneLast5: value.phoneLast5 || "",
+            internalNote: value.internalNote || ""
+          }];
+        }));
+        const payload = {
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          orderId: selectedOrderId,
+          summary,
+          items: exportedItems,
+          privateItems
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `pesanan_${selectedOrderId}_JANGAN_UPLOAD.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Ekspor pesanan berhasil diunduh. File berisi data privat.", "ok");
+      } catch (error) {
+        showToast(`Gagal ekspor pesanan: ${error.message}`, "err");
+      } finally {
+        button.disabled = !selectedOrderId;
+      }
+    });
+
+    document.getElementById("input-import-order").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("File harus berisi object JSON.");
+        if (data.schemaVersion !== 1) throw new Error("schemaVersion tidak didukung; gunakan versi 1.");
+        if (!data.summary || typeof data.summary !== "object" || Array.isArray(data.summary)) throw new Error("Properti summary wajib berupa object.");
+        if (!Array.isArray(data.items)) throw new Error("Properti items wajib berupa array.");
+
+        const now = new Date().toISOString();
+        const summaryInput = data.summary;
+        const summary = {
+          title: importedString(summaryInput.title, "summary.title", true).trim(),
+          subtitle: importedString(summaryInput.subtitle, "summary.subtitle"),
+          buyerLabel: importedString(summaryInput.buyerLabel, "summary.buyerLabel"),
+          packagePrice: importedNumber(summaryInput.packagePrice, "summary.packagePrice"),
+          dpPercent: importedNumber(summaryInput.dpPercent, "summary.dpPercent"),
+          dpAmount: importedNumber(summaryInput.dpAmount, "summary.dpAmount"),
+          dpStatus: importedString(summaryInput.dpStatus, "summary.dpStatus"),
+          buildNote: importedString(summaryInput.buildNote, "summary.buildNote"),
+          updatedAt: importedString(summaryInput.updatedAt, "summary.updatedAt") || now
+        };
+        const itemIds = new Set();
+        const importedItems = data.items.map((item, index) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error(`items[${index}] harus berupa object.`);
+          const id = importedString(item.id, `items[${index}].id`, true).trim();
+          if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`ID item tidak valid: ${id}`);
+          if (itemIds.has(id)) throw new Error(`ID item duplikat: ${id}`);
+          itemIds.add(id);
+          if (!Array.isArray(item.history)) throw new Error(`items[${index}].history harus berupa array.`);
+          if (typeof item.enabled !== "boolean") throw new Error(`items[${index}].enabled harus berupa boolean.`);
+          return {
+            id,
+            data: {
+              sortOrder: importedNumber(item.sortOrder, `items[${index}].sortOrder`),
+              component: importedString(item.component, `items[${index}].component`, true),
+              productName: importedString(item.productName, `items[${index}].productName`, true),
+              category: importedString(item.category, `items[${index}].category`, true),
+              origin: importedString(item.origin, `items[${index}].origin`),
+              buyerPrice: importedNumber(item.buyerPrice, `items[${index}].buyerPrice`),
+              enabled: item.enabled,
+              status: importedString(item.status, `items[${index}].status`),
+              courier: importedString(item.courier, `items[${index}].courier`),
+              trackingNumber: importedString(item.trackingNumber, `items[${index}].trackingNumber`),
+              lastLocation: importedString(item.lastLocation, `items[${index}].lastLocation`),
+              eta: importedString(item.eta, `items[${index}].eta`),
+              publicNote: importedString(item.publicNote, `items[${index}].publicNote`),
+              history: item.history,
+              updatedAt: now
+            }
+          };
+        });
+
+        let privateEntries = null;
+        if (Object.prototype.hasOwnProperty.call(data, "privateItems")) {
+          if (!data.privateItems || typeof data.privateItems !== "object" || Array.isArray(data.privateItems)) {
+            throw new Error("privateItems harus berupa object jika disertakan.");
+          }
+          privateEntries = Object.entries(data.privateItems).map(([id, value]) => {
+            if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`ID data privat tidak valid: ${id}`);
+            if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`privateItems.${id} harus berupa object.`);
+            return [id, {
+              modalPrice: importedNumber(value.modalPrice, `privateItems.${id}.modalPrice`),
+              shopName: importedString(value.shopName, `privateItems.${id}.shopName`),
+              productUrl: importedString(value.productUrl, `privateItems.${id}.productUrl`),
+              altUrl: importedString(value.altUrl, `privateItems.${id}.altUrl`),
+              phoneLast5: importedString(value.phoneLast5, `privateItems.${id}.phoneLast5`),
+              internalNote: importedString(value.internalNote, `privateItems.${id}.internalNote`),
+              updatedAt: now
+            }];
+          });
+        }
+
+        const requestedOrderId = data.orderId == null ? "" : importedString(data.orderId, "orderId").trim();
+        if (requestedOrderId && !/^[A-Za-z0-9_-]+$/.test(requestedOrderId)) throw new Error("orderId hanya boleh berisi huruf, angka, garis bawah, dan strip.");
+        const targetOrderId = requestedOrderId || doc(collection(db, "orders")).id;
+        const targetRef = doc(db, "orders", targetOrderId);
+        const existingOrder = await getDoc(targetRef);
+        if (existingOrder.exists() && !confirm(`Pesanan "${targetOrderId}" sudah terdaftar. Timpa ringkasan, komponen${privateEntries ? ", dan data privat" : ""}?`)) return;
+
+        const [existingItemsSnapshot, existingPrivateSnapshot] = await Promise.all([
+          getDocs(collection(db, "orders", targetOrderId, "items")),
+          privateEntries ? getDocs(collection(db, "orders_private", targetOrderId, "items")) : Promise.resolve(null)
+        ]);
+        const retainedItemIds = new Set(importedItems.map(item => item.id));
+        const retainedPrivateIds = new Set((privateEntries || []).map(([id]) => id));
+        const staleItems = existingItemsSnapshot.docs.filter(itemDoc => !retainedItemIds.has(itemDoc.id));
+        const stalePrivateItems = privateEntries
+          ? existingPrivateSnapshot.docs.filter(itemDoc => !retainedPrivateIds.has(itemDoc.id))
+          : [];
+        const writeCount = 1 + importedItems.length + (privateEntries || []).length + staleItems.length + stalePrivateItems.length;
+        if (writeCount > 500) throw new Error(`Impor memerlukan ${writeCount} operasi; batas satu batch Firestore adalah 500.`);
+
+        const batch = writeBatch(db);
+        batch.set(targetRef, summary);
+        staleItems.forEach(itemDoc => batch.delete(itemDoc.ref));
+        importedItems.forEach(item => batch.set(doc(db, "orders", targetOrderId, "items", item.id), item.data));
+        stalePrivateItems.forEach(itemDoc => batch.delete(itemDoc.ref));
+        (privateEntries || []).forEach(([id, value]) => batch.set(doc(db, "orders_private", targetOrderId, "items", id), value));
+        await batch.commit();
+
+        selectedOrderId = targetOrderId;
+        selectedOrder = { id: targetOrderId, ...summary };
+        orderSummaries = [selectedOrder, ...orderSummaries.filter(order => order.id !== targetOrderId)];
+        renderOrderSelector();
+        attachOrderListeners(targetOrderId);
+        showToast(`Pesanan ${targetOrderId} berhasil diimpor dan dipilih.`, "ok");
+      } catch (error) {
+        showToast(`Gagal impor pesanan: ${error.message}`, "err");
+      } finally {
+        event.target.value = "";
+      }
     });
 
     function openGalleryModal(build = null) {
