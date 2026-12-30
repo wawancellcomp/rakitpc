@@ -1,0 +1,14 @@
+# Abaikan file data privat lokal agar tidak pernah terunggah ke repo publik
+*_LOCAL*
+*JANGAN_UPLOAD*
+*.secret.*
+*.private.*
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — Pelacakan Rakit PC</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div id="config-warning"></div>
+
+    <!-- LOGIN VIEW -->
+    <section id="login-view" class="login-box">
+      <h2>Login Admin</h2>
+      <p>Masuk menggunakan akun email &amp; kata sandi Firebase Auth yang terdaftar sebagai Admin untuk mengelola resi, status paket, dan data modal privat.</p>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="login-email">Email Admin</label>
+          <input id="login-email" type="email" required placeholder="admin@email.com" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="login-password">Kata Sandi</label>
+          <input id="login-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="alert alert-error hidden" style="margin:0;padding:9px 12px;font-size:12px;"></div>
+        <button type="submit" class="btn btn-dark" id="btn-login">Masuk ke Panel Admin</button>
+        <a href="./index.html" class="btn btn-outline btn-sm">← Kembali ke Halaman Pembeli</a>
+      </form>
+    </section>
+
+    <!-- ADMIN DASHBOARD VIEW -->
+    <div id="admin-view" class="hidden">
+      <header class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="eyebrow admin-badge">Mode Admin • Terproteksi Auth UID</div>
+            <h1 id="adm-hero-title">Kelola Pesanan Rakit PC</h1>
+            <div class="subtitle" id="adm-user-email">Login sebagai: -</div>
+          </div>
+          <div class="hero-actions">
+            <a href="./index.html" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">Lihat Halaman Pembeli ↗</a>
+            <button class="btn btn-danger btn-sm" id="btn-logout">Keluar</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="adm-alert"></div>
+
+      <!-- KPI -->
+      <section class="kpi-grid">
+        <div class="kpi indigo">
+          <div class="kpi-label">Item Aktif / Total</div>
+          <div class="kpi-value" id="adm-kpi-count">0 / 0</div>
+          <div class="kpi-sub">Komponen tampil ke pembeli</div>
+        </div>
+        <div class="kpi green">
+          <div class="kpi-label">Sudah Tiba / Selesai</div>
+          <div class="kpi-value" id="adm-kpi-done">0</div>
+          <div class="kpi-sub" id="adm-kpi-ship">0 dalam pengiriman</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label">Total Modal (Privat)</div>
+          <div class="kpi-value" id="adm-kpi-modal">Rp0</div>
+          <div class="kpi-sub">Hanya terlihat oleh Admin</div>
+        </div>
+        <div class="kpi blue">
+          <div class="kpi-label">Selisih Kotor (Privat)</div>
+          <div class="kpi-value" id="adm-kpi-margin">Rp0</div>
+          <div class="kpi-sub">Harga jual − modal (pra-ongkir)</div>
+        </div>
+      </section>
+
+      <!-- ACTION TOOLBAR -->
+      <div class="admin-bar">
+        <div class="admin-bar-group">
+          <button class="btn btn-success btn-sm" id="btn-seed">Inisialisasi Data Awal (Publik)</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-item">+ Tambah Komponen</button>
+          <button class="btn btn-outline btn-sm" id="btn-edit-project">Edit Info Proyek &amp; DP</button>
+        </div>
+        <div class="admin-bar-group">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            Impor Data Privat (JSON)
+            <input type="file" id="input-import-private" accept="application/json,.json" class="hidden" />
+          </label>
+          <button class="btn btn-outline btn-sm" id="btn-export-private">Cadangkan JSON Privat</button>
+        </div>
+      </div>
+
+      <!-- FILTER -->
+      <div class="toolbar">
+        <div class="filter-pills" id="adm-filters">
+          <button class="pill-btn active" data-filter="all">Semua Item</button>
+          <button class="pill-btn" data-filter="active">Aktif (Tampil)</button>
+          <button class="pill-btn" data-filter="utama">Komponen Utama</button>
+          <button class="pill-btn" data-filter="opsional">Opsional</button>
+        </div>
+        <span class="footnote" id="adm-sync-note">Perubahan langsung tersinkron ke halaman pembeli.</span>
+      </div>
+
+      <main class="cards-list" id="adm-orders-list">
+        <div class="empty-state">Memuat data...</div>
+      </main>
+
+      <footer class="site-footer">
+        <span>Data modal, link toko &amp; 5 digit HP disimpan di koleksi privat <code>orders_private</code>.</span>
+        <span><a href="./index.html">← Halaman Pembeli</a></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH KOMPONEN -->
+  <div id="modal-add" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Tambah Komponen Baru</h3>
+        <button class="btn btn-outline btn-sm" data-close="modal-add">Tutup</button>
+      </div>
+      <form id="form-add-item">
+        <div class="form-grid">
+          <div class="field">
+            <label>ID Unik (huruf kecil/angka/strip)</label>
+            <input type="text" id="add-id" required placeholder="mis. 17-fan-case" />
+          </div>
+          <div class="field">
+            <label>Urutan Tampil</label>
+            <input type="number" id="add-sort" value="17" min="1" />
+          </div>
+          <div class="field">
+            <label>Kategori Komponen</label>
+            <input type="text" id="add-comp" required placeholder="mis. Fan Casing" />
+          </div>
+          <div class="field">
+            <label>Kelompok</label>
+            <select id="add-cat">
+              <option value="utama">Komponen Utama</option>
+              <option value="opsional">Opsional</option>
+              <option value="milik_pembeli">Milik Pembeli</option>
+              <option value="jasa">Jasa Rakit / Layanan</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Nama Produk (tampil ke pembeli)</label>
+            <input type="text" id="add-name" required placeholder="mis. Cooling Fan 12cm ARGB" />
+          </div>
+          <div class="field">
+            <label>Asal Pengiriman</label>
+            <input type="text" id="add-origin" value="Jakarta" placeholder="Jakarta / Medan" />
+          </div>
+          <div class="field">
+            <label>Harga Jual (Rp)</label>
+            <input type="number" id="add-price" value="0" min="0" />
+          </div>
+          <div class="field full">
+            <label>Catatan Publik (opsional)</label>
+            <input type="text" id="add-note" placeholder="Keterangan singkat untuk pembeli" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" data-close="modal-add">Batal</button>
+          <button type="submit" class="btn btn-success btn-sm">Simpan Komponen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT PROYEK -->
+  <div id="modal-project" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Edit Info Proyek &amp; DP</h3>
+        <button class="btn btn-outline btn-sm" data-close="modal-project">Tutup</button>
+      </div>
+      <form id="form-project">
+        <div class="form-grid">
+          <div class="field full">
+            <label>Judul Halaman</label>
+            <input type="text" id="pj-title" required />
+          </div>
+          <div class="field full">
+            <label>Subjudul</label>
+            <input type="text" id="pj-subtitle" />
+          </div>
+          <div class="field">
+            <label>Label Pesanan / Nama Pembeli</label>
+            <input type="text" id="pj-buyer" />
+          </div>
+          <div class="field">
+            <label>Status DP / Pembayaran</label>
+            <input type="text" id="pj-dp-status" placeholder="DP 80% Diterima / Lunas" />
+          </div>
+          <div class="field">
+            <label>Persentase DP (%)</label>
+            <input type="number" id="pj-dp-pct" min="0" max="100" value="80" />
+          </div>
+          <div class="field">
+            <label>Nominal DP (kosongkan/0 = hitung otomatis)</label>
+            <input type="number" id="pj-dp-amt" min="0" value="0" />
+          </div>
+          <div class="field full">
+            <label>Catatan Kaki untuk Pembeli</label>
+            <textarea id="pj-note"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" data-close="modal-project">Batal</button>
+          <button type="submit" class="btn btn-success btn-sm">Simpan Info Proyek</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+    import {
+      COURIERS,
+      getStagesForItem,
+      getStageLabel,
+      isItemCompleted,
+      isItemShipping,
+      statusBadgeClass,
+      getCourierUrl,
+      getCekResiUrl,
+      get17TrackUrl,
+      esc,
+      safeUrl,
+      formatIDR,
+      formatDateTimeID,
+      copyText,
+      showToast,
+      DEFAULT_PROJECT,
+      DEFAULT_PUBLIC_ORDERS
+    } from "./shared.js";
+
+    const cfgWarn = document.getElementById("config-warning");
+    const loginView = document.getElementById("login-view");
+    const adminView = document.getElementById("admin-view");
+    const loginErr = document.getElementById("login-error");
+    const admAlert = document.getElementById("adm-alert");
+    const listEl = document.getElementById("adm-orders-list");
+
+    if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("ISI_")) {
+      cfgWarn.innerHTML = `<div class="alert alert-warn"><strong>Konfigurasi belum lengkap:</strong> Silakan lengkapi objek <code>firebaseConfig</code> di file <code>firebase-config.js</code> terlebih dahulu sebelum login Admin.</div>`;
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let unsubProj = null;
+    let unsubOrders = null;
+    let unsubPrivate = null;
+    let projectData = { ...DEFAULT_PROJECT };
+    let orders = [];
+    let privateMap = {};
+    let admFilter = "all";
+
+    function detachListeners() {
+      if (unsubProj) { unsubProj(); unsubProj = null; }
+      if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+      if (unsubPrivate) { unsubPrivate(); unsubPrivate = null; }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      detachListeners();
+      if (!user) {
+        adminView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+        return;
+      }
+      if (ADMIN_UID && user.uid !== ADMIN_UID) {
+        signOut(auth);
+        loginErr.textContent = "Akun ini bukan Admin yang diizinkan (UID tidak cocok).";
+        loginErr.classList.remove("hidden");
+        return;
+      }
+      loginView.classList.add("hidden");
+      adminView.classList.remove("hidden");
+      document.getElementById("adm-user-email").textContent = `Login sebagai: ${user.email || user.uid}`;
+      attachListeners();
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginErr.classList.add("hidden");
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      const btn = document.getElementById("btn-login");
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        showToast("Berhasil masuk sebagai Admin!", "ok");
+      } catch (err) {
+        loginErr.textContent = "Login gagal: " + (err.code || err.message);
+        loginErr.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk ke Panel Admin";
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      await signOut(auth);
+      showToast("Berhasil keluar.", "info");
+    });
+
+    function attachListeners() {
+      unsubProj = onSnapshot(doc(db, "settings", "project"), (snap) => {
+        if (snap.exists()) projectData = { ...DEFAULT_PROJECT, ...snap.data() };
+        document.getElementById("adm-hero-title").textContent = "Kelola: " + (projectData.title || "Rakit PC");
+        updateKpis();
+      }, (err) => {
+        admAlert.innerHTML = `<div class="alert alert-error">Gagal akses <code>settings/project</code> (${esc(err.code)}). Pastikan <code>firestore.rules</code> sudah dipublikasikan!</div>`;
+      });
+
+      unsubOrders = onSnapshot(query(collection(db, "orders"), orderBy("sortOrder", "asc")), (snap) => {
+        orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAdminList();
+      }, (err) => {
+        admAlert.innerHTML = `<div class="alert alert-error">Gagal akses koleksi <code>orders</code> (${esc(err.code)}). Pastikan <code>firestore.rules</code> sudah dipublikasikan!</div>`;
+      });
+
+      unsubPrivate = onSnapshot(collection(db, "orders_private"), (snap) => {
+        privateMap = {};
+        snap.docs.forEach(d => { privateMap[d.id] = d.data(); });
+        renderAdminList();
+      }, (err) => {
+        console.warn("Private read error:", err);
+      });
+    }
+
+    function updateKpis() {
+      const active = orders.filter(o => o.enabled !== false);
+      const done = active.filter(isItemCompleted).length;
+      const ship = active.filter(isItemShipping).length;
+      const totalSell = active.reduce((s, o) => s + (Number(o.buyerPrice) || 0), 0);
+      const totalModal = active.reduce((s, o) => s + (Number(privateMap[o.id]?.modalPrice) || 0), 0);
+
+      document.getElementById("adm-kpi-count").textContent = `${active.length} / ${orders.length}`;
+      document.getElementById("adm-kpi-done").textContent = String(done);
+      document.getElementById("adm-kpi-ship").textContent = `${ship} dalam pengiriman`;
+      document.getElementById("adm-kpi-modal").textContent = formatIDR(totalModal);
+      document.getElementById("adm-kpi-margin").textContent = formatIDR(totalSell - totalModal);
+    }
+
+    function renderAdminList() {
+      updateKpis();
+
+      if (orders.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">
+          Belum ada data komponen di Firestore.<br/><br/>
+          Klik tombol <strong>"Inisialisasi Data Awal (Publik)"</strong> di atas untuk mengisi otomatis seluruh komponen Ryzen 5 5500 + opsionalnya!
+        </div>`;
+        return;
+      }
+
+      let filtered = orders;
+      if (admFilter === "active") filtered = orders.filter(o => o.enabled !== false);
+      else if (admFilter === "utama") filtered = orders.filter(o => o.category !== "opsional");
+      else if (admFilter === "opsional") filtered = orders.filter(o => o.category === "opsional");
+
+      listEl.innerHTML = filtered.map(item => {
+        const priv = privateMap[item.id] || {};
+        const stages = getStagesForItem(item);
+        const hist = Array.isArray(item.history) ? [...item.history].reverse() : [];
+        const resi = (item.trackingNumber || "").trim();
+        const cUrl = getCourierUrl(item.courier);
+        const pLink = safeUrl(priv.productUrl);
+        const pAlt = safeUrl(priv.altUrl);
+
+        return `<article class="card ${item.enabled === false ? "disabled-card" : (item.category === "milik_pembeli" ? "buyer-card" : item.category === "jasa" ? "service-card" : "")}" data-id="${esc(item.id)}">
+          <div class="card-top">
+            <div class="card-title-block">
+              <div class="card-kicker">
+                <span class="comp-tag">#${esc(item.sortOrder)} • ${esc(item.component)}</span>
+                <span class="origin-badge ${String(item.origin).toLowerCase().includes("medan") ? "origin-medan" : String(item.origin).toLowerCase().includes("pembeli") ? "origin-pembeli" : String(item.origin).toLowerCase().includes("workshop") ? "origin-workshop" : "origin-jakarta"}">${esc(item.origin || "-")}</span>
+                ${item.category === "opsional" ? `<span class="opt-chip">Opsional</span>` : ""}
+              </div>
+              <h3>${esc(item.productName)}</h3>
+            </div>
+            <div class="card-right">
+              <span class="status-badge ${statusBadgeClass(item.status)}">${esc(getStageLabel(item))}</span>
+              <label class="checkbox-inline" style="font-weight:700;">
+                <input type="checkbox" class="f-enabled" ${item.enabled !== false ? "checked" : ""} />
+                Tampilkan ke Pembeli
+              </label>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Status</label>
+              <select class="f-status">
+                ${stages.map(s => `<option value="${esc(s.key)}" ${item.status === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Kurir</label>
+              <select class="f-courier">
+                ${COURIERS.map(c => `<option value="${esc(c.key)}" ${item.courier === c.key ? "selected" : ""}>${esc(c.label)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Nomor Resi</label>
+              <input type="text" class="f-resi" value="${esc(item.trackingNumber || "")}" placeholder="SPXID... / JNE..." />
+            </div>
+            <div class="field">
+              <label>Posisi / Lokasi Terakhir</label>
+              <input type="text" class="f-location" value="${esc(item.lastLocation || "")}" placeholder="mis. Jakarta DC / Medan Hub" />
+            </div>
+            <div class="field">
+              <label>Estimasi Tiba (ETA)</label>
+              <input type="text" class="f-eta" value="${esc(item.eta || "")}" placeholder="mis. 3 Jan 2027" />
+            </div>
+            <div class="field">
+              <label>Harga Jual (Rp)</label>
+              <input type="number" class="f-price" min="0" value="${esc(item.buyerPrice ?? 0)}" />
+            </div>
+            <div class="field">
+              <label>Nama Produk (edit jika ganti merek)</label>
+              <input type="text" class="f-name" value="${esc(item.productName || "")}" />
+            </div>
+            <div class="field">
+              <label>Asal Kota</label>
+              <input type="text" class="f-origin" value="${esc(item.origin || "")}" />
+            </div>
+            <div class="field">
+              <label>Catatan Publik (terlihat pembeli)</label>
+              <input type="text" class="f-pubnote" value="${esc(item.publicNote || "")}" />
+            </div>
+          </div>
+
+          <div class="track-actions" style="margin-top:10px;">
+            <button type="button" class="btn btn-outline btn-sm btn-copy-resi">Salin Resi</button>
+            ${cUrl ? `<button type="button" class="btn btn-primary btn-sm btn-open-courier" data-url="${esc(cUrl)}">Salin &amp; Cek Kurir</button>` : ""}
+            <button type="button" class="btn btn-dark btn-sm btn-open-cekresi">CekResi.com</button>
+            <button type="button" class="btn btn-outline btn-sm btn-open-17track">17TRACK</button>
+          </div>
+
+          <details class="private-box">
+            <summary>Data Privat (Hanya Admin — Tidak Tampil ke Pembeli) ${priv.modalPrice ? `• Modal: ${esc(formatIDR(priv.modalPrice))}` : ""}</summary>
+            <div class="form-grid">
+              <div class="field">
+                <label>Harga Modal (Rp)</label>
+                <input type="number" class="p-modal" min="0" value="${esc(priv.modalPrice ?? 0)}" />
+              </div>
+              <div class="field">
+                <label>5 Digit Terakhir HP (khusus JNE / SiCepat)</label>
+                <input type="text" class="p-phone5" maxlength="5" value="${esc(priv.phoneLast5 || "")}" placeholder="mis. 12345" />
+              </div>
+              <div class="field full">
+                <label>Nama Toko / ID Toko</label>
+                <input type="text" class="p-shop" value="${esc(priv.shopName || "")}" placeholder="mis. Nama Toko Resmi (ID Toko)" />
+              </div>
+              <div class="field full">
+                <label>Link Pembelian Utama (Shopee)</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="url" class="p-url" value="${esc(priv.productUrl || "")}" placeholder="https://shopee.co.id/..." />
+                  ${pLink ? `<a class="btn btn-outline btn-sm" href="${esc(pLink)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : ""}
+                </div>
+              </div>
+              <div class="field full">
+                <label>Link Alternatif (opsional)</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="url" class="p-alt" value="${esc(priv.altUrl || "")}" placeholder="https://shopee.co.id/..." />
+                  ${pAlt ? `<a class="btn btn-outline btn-sm" href="${esc(pAlt)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : ""}
+                </div>
+              </div>
+              <div class="field full">
+                <label>Catatan Internal Penjual</label>
+                <textarea class="p-note" placeholder="Catatan garansi, cek varian, dll.">${esc(priv.internalNote || "")}</textarea>
+              </div>
+            </div>
+          </details>
+
+          ${hist.length > 0 ? `
+            <details class="history">
+              <summary>Riwayat Perjalanan (${hist.length} catatan)</summary>
+              <div class="history-list">
+                ${hist.map((h, revIdx) => {
+                  const origIdx = hist.length - 1 - revIdx;
+                  return `<div class="hist-item">
+                    <div class="hist-time">${esc(formatDateTimeID(h.time))}
+                      <button type="button" class="hist-del" data-del-hist="${origIdx}">Hapus</button>
+                    </div>
+                    <div class="hist-head">${esc(getStageLabel(item, h.status))}${h.location ? ` • ${esc(h.location)}` : ""}</div>
+                    ${h.note ? `<div class="hist-note">${esc(h.note)}</div>` : ""}
+                  </div>`;
+                }).join("")}
+              </div>
+            </details>
+          ` : ""}
+
+          <div class="card-footer-actions">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <label class="checkbox-inline">
+                <input type="checkbox" class="f-log-hist" checked />
+                Catat perubahan ke riwayat perjalanan
+              </label>
+              <input type="text" class="f-hist-note" style="width:210px;padding:5px 8px;font-size:12px;" placeholder="Catatan log singkat (opsional)" />
+            </div>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-danger btn-sm btn-del-item">Hapus</button>
+              <button type="button" class="btn btn-success btn-sm btn-save-item">Simpan Perubahan</button>
+            </div>
+          </div>
+        </article>`;
+      }).join("");
+
+      bindCardEvents();
+    }
+
+    function bindCardEvents() {
+      listEl.querySelectorAll("article.card").forEach(card => {
+        const id = card.dataset.id;
+        const item = orders.find(o => o.id === id);
+        if (!item) return;
+
+        card.querySelector(".btn-copy-resi")?.addEventListener("click", async () => {
+          const val = card.querySelector(".f-resi").value.trim();
+          if (!val) return showToast("Nomor resi masih kosong.", "err");
+          await copyText(val);
+          showToast("Resi disalin!", "ok");
+        });
+
+        card.querySelector(".btn-open-courier")?.addEventListener("click", async (e) => {
+          const val = card.querySelector(".f-resi").value.trim();
+          if (val) await copyText(val);
+          showToast(val ? "Resi disalin! Tempel di situs kurir." : "Membuka situs kurir...", "ok");
+          window.open(e.currentTarget.dataset.url, "_blank", "noopener,noreferrer");
+        });
+
+        card.querySelector(".btn-open-cekresi")?.addEventListener("click", () => {
+          const val = card.querySelector(".f-resi").value.trim();
+          if (!val) return showToast("Isi nomor resi dulu.", "err");
+          window.open(getCekResiUrl(val), "_blank", "noopener,noreferrer");
+        });
+
+        card.querySelector(".btn-open-17track")?.addEventListener("click", () => {
+          const val = card.querySelector(".f-resi").value.trim();
+          if (!val) return showToast("Isi nomor resi dulu.", "err");
+          window.open(get17TrackUrl(val), "_blank", "noopener,noreferrer");
+        });
+
+        card.querySelectorAll("[data-del-hist]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.dataset.delHist);
+            const nextHist = (Array.isArray(item.history) ? [...item.history] : []).filter((_, i) => i !== idx);
+            try {
+              await updateDoc(doc(db, "orders", id), { history: nextHist });
+              showToast("Catatan riwayat dihapus.", "ok");
+            } catch (err) {
+              showToast("Gagal hapus riwayat: " + err.message, "err");
+            }
+          });
+        });
+
+        card.querySelector(".btn-del-item")?.addEventListener("click", async () => {
+          if (!confirm(`Hapus komponen "${item.component} — ${item.productName}"?`)) return;
+          try {
+            await deleteDoc(doc(db, "orders", id));
+            await deleteDoc(doc(db, "orders_private", id)).catch(() => {});
+            showToast("Komponen dihapus.", "ok");
+          } catch (err) {
+            showToast("Gagal menghapus: " + err.message, "err");
+          }
+        });
+
+        card.querySelector(".btn-save-item")?.addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = "Menyimpan...";
+          try {
+            const newStatus = card.querySelector(".f-status").value;
+            const newCourier = card.querySelector(".f-courier").value;
+            const newResi = card.querySelector(".f-resi").value.trim();
+            const newLoc = card.querySelector(".f-location").value.trim();
+            const newEta = card.querySelector(".f-eta").value.trim();
+            const newPrice = Number(card.querySelector(".f-price").value) || 0;
+            const newName = card.querySelector(".f-name").value.trim();
+            const newOrigin = card.querySelector(".f-origin").value.trim();
+            const newPubNote = card.querySelector(".f-pubnote").value.trim();
+            const newEnabled = card.querySelector(".f-enabled").checked;
+            const shouldLog = card.querySelector(".f-log-hist").checked;
+            const histNote = card.querySelector(".f-hist-note").value.trim();
+
+            const changedTrack = newStatus !== item.status || newLoc !== (item.lastLocation || "") || newResi !== (item.trackingNumber || "") || histNote !== "";
+            const nextHist = Array.isArray(item.history) ? [...item.history] : [];
+            const nowIso = new Date().toISOString();
+
+            if (shouldLog && changedTrack) {
+              nextHist.push({
+                time: nowIso,
+                status: newStatus,
+                location: newLoc,
+                note: histNote || (newResi && newResi !== (item.trackingNumber || "") ? `Resi: ${newResi}` : "")
+              });
+            }
+
+            const batch = writeBatch(db);
+            batch.set(doc(db, "orders", id), {
+              ...item,
+              productName: newName || item.productName,
+              origin: newOrigin || item.origin,
+              buyerPrice: newPrice,
+              enabled: newEnabled,
+              status: newStatus,
+              courier: newCourier,
+              trackingNumber: newResi,
+              lastLocation: newLoc,
+              eta: newEta,
+              publicNote: newPubNote,
+              history: nextHist,
+              updatedAt: nowIso
+            }, { merge: true });
+
+            batch.set(doc(db, "orders_private", id), {
+              modalPrice: Number(card.querySelector(".p-modal").value) || 0,
+              phoneLast5: card.querySelector(".p-phone5").value.trim(),
+              shopName: card.querySelector(".p-shop").value.trim(),
+              productUrl: card.querySelector(".p-url").value.trim(),
+              altUrl: card.querySelector(".p-alt").value.trim(),
+              internalNote: card.querySelector(".p-note").value.trim(),
+              updatedAt: nowIso
+            }, { merge: true });
+
+            batch.set(doc(db, "settings", "project"), { updatedAt: nowIso }, { merge: true });
+
+            await batch.commit();
+            showToast(`${item.component} tersimpan!`, "ok");
+          } catch (err) {
+            console.error(err);
+            showToast("Gagal menyimpan: " + err.message, "err");
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Simpan Perubahan";
+          }
+        });
+      });
+    }
+
+    // Filters
+    document.getElementById("adm-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      document.querySelectorAll("#adm-filters .pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      admFilter = btn.dataset.filter;
+      renderAdminList();
+    });
+
+    // Seed public orders
+    document.getElementById("btn-seed").addEventListener("click", async () => {
+      const msg = orders.length > 0
+        ? "Data sudah ada. Tetap jalankan inisialisasi (hanya menambah item yang belum ada, tidak menimpa status yang sudah diedit)?"
+        : "Isi database Firestore dengan daftar komponen awal Ryzen 5 5500 + slot opsional?";
+      if (!confirm(msg)) return;
+      try {
+        const existingIds = new Set(orders.map(o => o.id));
+        const batch = writeBatch(db);
+        let added = 0;
+        for (const it of DEFAULT_PUBLIC_ORDERS) {
+          if (!existingIds.has(it.id)) {
+            const { id, ...rest } = it;
+            batch.set(doc(db, "orders", id), { ...rest, updatedAt: new Date().toISOString() });
+            added++;
+          }
+        }
+        if (orders.length === 0) {
+          batch.set(doc(db, "settings", "project"), { ...DEFAULT_PROJECT, updatedAt: new Date().toISOString() }, { merge: true });
+        }
+        await batch.commit();
+        showToast(added > 0 ? `Berhasil menambahkan ${added} komponen awal!` : "Semua komponen awal sudah tersedia.", "ok");
+      } catch (err) {
+        showToast("Gagal inisialisasi: " + err.message, "err");
+      }
+    });
+
+    // Import private JSON
+    document.getElementById("input-import-private").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== "object") throw new Error("Format JSON tidak valid.");
+        const entries = Object.entries(data);
+        const batch = writeBatch(db);
+        let count = 0;
+        for (const [docId, val] of entries) {
+          if (!val || typeof val !== "object") continue;
+          batch.set(doc(db, "orders_private", docId), {
+            modalPrice: Number(val.modalPrice) || 0,
+            shopName: String(val.shopName || ""),
+            productUrl: String(val.productUrl || ""),
+            altUrl: String(val.altUrl || ""),
+            phoneLast5: String(val.phoneLast5 || ""),
+            internalNote: String(val.internalNote || ""),
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          count++;
+        }
+        await batch.commit();
+        showToast(`Berhasil impor ${count} data privat ke Firestore!`, "ok");
+      } catch (err) {
+        showToast("Gagal impor JSON: " + err.message, "err");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // Export private JSON backup
+    document.getElementById("btn-export-private").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(privateMap, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "backup_orders_private_JANGAN_UPLOAD.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup data privat diunduh.", "ok");
+    });
+
+    // Modals
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.add("hidden"));
+    });
+
+    document.getElementById("btn-add-item").addEventListener("click", () => {
+      document.getElementById("add-sort").value = String(orders.length + 1);
+      document.getElementById("modal-add").classList.remove("hidden");
+    });
+
+    document.getElementById("form-add-item").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("add-id").value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "-");
+      const cat = document.getElementById("add-cat").value;
+      const defaultStatus = cat === "milik_pembeli" ? "menunggu_serah" : (cat === "jasa" ? "menunggu_part" : "belum_dipesan");
+      try {
+        await setDoc(doc(db, "orders", id), {
+          sortOrder: Number(document.getElementById("add-sort").value) || 99,
+          component: document.getElementById("add-comp").value.trim(),
+          productName: document.getElementById("add-name").value.trim(),
+          category: cat,
+          origin: document.getElementById("add-origin").value.trim(),
+          buyerPrice: Number(document.getElementById("add-price").value) || 0,
+          enabled: true,
+          status: defaultStatus,
+          courier: "",
+          trackingNumber: "",
+          lastLocation: "",
+          eta: "",
+          publicNote: document.getElementById("add-note").value.trim(),
+          history: [],
+          updatedAt: new Date().toISOString()
+        });
+        document.getElementById("modal-add").classList.add("hidden");
+        e.target.reset();
+        showToast("Komponen baru ditambahkan!", "ok");
+      } catch (err) {
+        showToast("Gagal menambah: " + err.message, "err");
+      }
+    });
+
+    document.getElementById("btn-edit-project").addEventListener("click", () => {
+      document.getElementById("pj-title").value = projectData.title || "";
+      document.getElementById("pj-subtitle").value = projectData.subtitle || "";
+      document.getElementById("pj-buyer").value = projectData.buyerLabel || "";
+      document.getElementById("pj-dp-status").value = projectData.dpStatus || "";
+      document.getElementById("pj-dp-pct").value = projectData.dpPercent ?? 80;
+      document.getElementById("pj-dp-amt").value = projectData.dpAmount ?? 0;
+      document.getElementById("pj-note").value = projectData.buildNote || "";
+      document.getElementById("modal-project").classList.remove("hidden");
+    });
+
+    document.getElementById("form-project").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await setDoc(doc(db, "settings", "project"), {
+          title: document.getElementById("pj-title").value.trim(),
+          subtitle: document.getElementById("pj-subtitle").value.trim(),
+          buyerLabel: document.getElementById("pj-buyer").value.trim(),
+          dpStatus: document.getElementById("pj-dp-status").value.trim(),
+          dpPercent: Number(document.getElementById("pj-dp-pct").value) || 0,
+          dpAmount: Number(document.getElementById("pj-dp-amt").value) || 0,
+          buildNote: document.getElementById("pj-note").value.trim(),
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        document.getElementById("modal-project").classList.add("hidden");
+        showToast("Info proyek disimpan!", "ok");
+      } catch (err) {
+        showToast("Gagal simpan proyek: " + err.message, "err");
+      }
+    });
+  </script>
+</body>
+</html>
