@@ -271,6 +271,46 @@ body {
   min-width: 220px;
   flex: 1;
 }
+.component-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.component-main .card-title-block { min-width: 0; }
+.component-thumbnail {
+  display: block;
+  width: 80px;
+  height: 80px;
+  flex: 0 0 80px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.component-specs {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.component-image-preview {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin-top: 7px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
 .card-kicker {
   display: flex;
   align-items: center;
@@ -879,4 +919,6 @@ textarea {
   .hero { padding: 18px 16px 22px; }
   .card { padding: 13px 13px; }
   .step-lbl { font-size: 9px; }
+  .component-main { gap: 10px; }
+  .component-thumbnail { width: 64px; height: 64px; flex-basis: 64px; }
 }

@@ -117,6 +117,8 @@
       <div class="field"><label>Asal</label><input id="item-origin" value="Jakarta" /></div>
       <div class="field"><label>Harga Jual (Rp)</label><input id="item-price" type="number" min="0" value="0" /></div>
       <div class="field full"><label>Catatan Publik</label><input id="item-note" /></div>
+      <div class="field full"><label>URL Gambar Komponen (imageUrl)</label><input id="item-image-url" type="url" placeholder="https://..." /><img id="item-image-preview" class="component-image-preview hidden" alt="Preview gambar komponen" referrerpolicy="no-referrer" /></div>
+      <div class="field full"><label>Info / Spesifikasi Komponen (specs)</label><textarea id="item-specs"></textarea></div>
     </div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button type="button" class="btn btn-outline btn-sm" data-close="modal-item">Batal</button><button type="submit" class="btn btn-success btn-sm">Simpan Komponen</button></div></form>
   </div></div>
 
@@ -212,6 +214,29 @@
       document.getElementById("adm-kpi-margin").textContent = formatIDR(totalSell - totalCost);
     }
 
+    function bindImagePreview(input, preview) {
+      const update = () => {
+        const url = safeUrl(input.value);
+        if (!url) {
+          preview.removeAttribute("src");
+          preview.classList.add("hidden");
+          return;
+        }
+        preview.src = url;
+        preview.classList.remove("hidden");
+      };
+      input.addEventListener("input", update);
+      preview.addEventListener("error", () => preview.classList.add("hidden"));
+      preview.addEventListener("load", () => preview.classList.remove("hidden"));
+      update();
+      return update;
+    }
+
+    const updateNewItemImagePreview = bindImagePreview(
+      document.getElementById("item-image-url"),
+      document.getElementById("item-image-preview")
+    );
+
     function renderItems() {
       updateKpis();
       if (!selectedOrderId) {
@@ -242,6 +267,8 @@
             <div class="field"><label>Estimasi Tiba</label><input class="f-eta" value="${esc(item.eta || "")}" /></div>
             <div class="field"><label>Harga Jual (Rp)</label><input class="f-price" type="number" min="0" value="${Number(item.buyerPrice) || 0}" /></div>
             <div class="field"><label>Nama Produk</label><input class="f-name" value="${esc(item.productName || "")}" /></div>
+            <div class="field full"><label>URL Gambar Komponen (imageUrl)</label><input class="f-image-url" type="url" value="${esc(item.imageUrl || "")}" placeholder="https://..." /><img class="component-image-preview hidden" alt="Preview gambar komponen" referrerpolicy="no-referrer" /></div>
+            <div class="field full"><label>Info / Spesifikasi Komponen (specs)</label><textarea class="f-specs">${esc(item.specs || "")}</textarea></div>
             <div class="field"><label>Asal</label><input class="f-origin" value="${esc(item.origin || "")}" /></div>
             <div class="field"><label>Catatan Publik</label><input class="f-note" value="${esc(item.publicNote || "")}" /></div>
             <div class="field full"><label>Riwayat Perjalanan (JSON array)</label><textarea class="f-history">${esc(JSON.stringify(history, null, 2))}</textarea><span class="footnote">Setiap catatan: {"time":"ISO date","status":"status","location":"lokasi","note":"catatan"}</span></div>
@@ -262,6 +289,9 @@
           </div><div class="track-actions"><button type="button" class="btn btn-danger btn-sm btn-delete">Hapus</button><button type="button" class="btn btn-success btn-sm btn-save">Simpan Perubahan</button></div></div>
         </article>`;
       }).join("");
+      itemList.querySelectorAll("article[data-id]").forEach(card => {
+        bindImagePreview(card.querySelector(".f-image-url"), card.querySelector(".component-image-preview"));
+      });
       bindItemEvents();
     }
 
@@ -289,6 +319,8 @@
             const history = JSON.parse(card.querySelector(".f-history").value || "[]");
             if (!Array.isArray(history)) throw new Error("Riwayat harus berupa JSON array.");
             const timestamp = new Date().toISOString();
+            const imageUrl = card.querySelector(".f-image-url").value.trim();
+            if (imageUrl && !safeUrl(imageUrl)) throw new Error("URL gambar harus berupa HTTP(S) yang valid.");
             const publicData = {
               ...item,
               enabled: card.querySelector(".f-enabled").checked,
@@ -299,6 +331,8 @@
               eta: card.querySelector(".f-eta").value.trim(),
               buyerPrice: Number(card.querySelector(".f-price").value) || 0,
               productName: card.querySelector(".f-name").value.trim(),
+              imageUrl,
+              specs: card.querySelector(".f-specs").value.trim(),
               origin: card.querySelector(".f-origin").value.trim(),
               publicNote: card.querySelector(".f-note").value.trim(),
               history,
@@ -482,6 +516,7 @@
 
     document.getElementById("btn-add-item").addEventListener("click", () => {
       document.getElementById("form-item").reset();
+      updateNewItemImagePreview();
       document.getElementById("modal-item").classList.remove("hidden");
     });
     document.getElementById("form-item").addEventListener("submit", async event => {
@@ -491,6 +526,8 @@
       const category = document.getElementById("item-category").value;
       const status = category === "milik_pembeli" ? "menunggu_serah" : category === "jasa" ? "menunggu_part" : "belum_dipesan";
       try {
+        const imageUrl = document.getElementById("item-image-url").value.trim();
+        if (imageUrl && !safeUrl(imageUrl)) throw new Error("URL gambar harus berupa HTTP(S) yang valid.");
         const itemRef = doc(db, "orders", selectedOrderId, "items", id);
         if ((await getDoc(itemRef)).exists()) throw new Error("ID komponen sudah digunakan pada pesanan ini.");
         await setDoc(itemRef, {
@@ -500,6 +537,8 @@
           category,
           origin: document.getElementById("item-origin").value.trim(),
           buyerPrice: Number(document.getElementById("item-price").value) || 0,
+          imageUrl,
+          specs: document.getElementById("item-specs").value.trim(),
           enabled: true, status, courier: "", trackingNumber: "", lastLocation: "", eta: "",
           publicNote: document.getElementById("item-note").value.trim(), history: [], updatedAt: new Date().toISOString()
         });
@@ -583,6 +622,8 @@
             sortOrder: Number(item.sortOrder) || 0,
             component: item.component || "",
             productName: item.productName || "",
+            imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
+            specs: typeof item.specs === "string" ? item.specs : "",
             category: item.category || "",
             origin: item.origin || "",
             buyerPrice: Number(item.buyerPrice) || 0,
@@ -661,12 +702,16 @@
           itemIds.add(id);
           if (!Array.isArray(item.history)) throw new Error(`items[${index}].history harus berupa array.`);
           if (typeof item.enabled !== "boolean") throw new Error(`items[${index}].enabled harus berupa boolean.`);
+          const imageUrl = importedString(item.imageUrl, `items[${index}].imageUrl`);
+          if (imageUrl && !safeUrl(imageUrl)) throw new Error(`items[${index}].imageUrl harus berupa URL HTTP(S) yang valid.`);
           return {
             id,
             data: {
               sortOrder: importedNumber(item.sortOrder, `items[${index}].sortOrder`),
               component: importedString(item.component, `items[${index}].component`, true),
               productName: importedString(item.productName, `items[${index}].productName`, true),
+              imageUrl,
+              specs: importedString(item.specs, `items[${index}].specs`),
               category: importedString(item.category, `items[${index}].category`, true),
               origin: importedString(item.origin, `items[${index}].origin`),
               buyerPrice: importedNumber(item.buyerPrice, `items[${index}].buyerPrice`),

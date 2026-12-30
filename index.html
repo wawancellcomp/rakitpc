@@ -123,7 +123,7 @@
     import {
       getStagesForItem, getStageIndex, getStageLabel, isItemCompleted, isItemShipping,
       statusBadgeClass, getCourierLabel, getCourierUrl, getCekResiUrl, get17TrackUrl,
-      esc, formatIDR, formatDateTimeID, copyText, showToast
+      esc, safeUrl, formatIDR, formatDateTimeID, copyText, showToast
     } from "./shared.js";
 
     const alertArea = document.getElementById("alert-area");
@@ -221,15 +221,23 @@
             <div class="hist-head">${esc(getStageLabel(item, entry.status))}${entry.location ? ` • ${esc(entry.location)}` : ""}</div>
             ${entry.note ? `<div class="hist-note">${esc(entry.note)}</div>` : ""}
           </div>`).join("")}</div></details>` : "";
+        const imageUrl = safeUrl(item.imageUrl);
         return `<article class="${cardClass}">
-          <div class="card-top"><div class="card-title-block">
+          <div class="card-top"><div class="component-main">
+            ${imageUrl ? `<img class="component-thumbnail" src="${esc(imageUrl)}" alt="${esc(item.productName || item.component || "Gambar komponen")}" loading="lazy" referrerpolicy="no-referrer" />` : ""}
+            <div class="card-title-block">
             <div class="card-kicker"><span class="comp-tag">${esc(item.component || "Komponen")}</span><span class="origin-badge">${esc(item.origin || "-")}</span>
             ${item.category === "opsional" ? `<span class="opt-chip">Opsional</span>` : ""}</div>
-            <h3>${esc(item.productName || "")}</h3>${item.publicNote ? `<div class="card-note">${esc(item.publicNote)}</div>` : ""}
-          </div><div class="card-right"><span class="status-badge ${statusBadgeClass(item.status)}">${esc(getStageLabel(item))}</span></div></div>
+            <h3>${esc(item.productName || "")}</h3>
+            ${item.specs ? `<div class="component-specs">${esc(item.specs)}</div>` : ""}
+            ${item.publicNote ? `<div class="card-note">${esc(item.publicNote)}</div>` : ""}
+          </div></div><div class="card-right"><span class="status-badge ${statusBadgeClass(item.status)}">${esc(getStageLabel(item))}</span></div></div>
           ${renderStepper(item)}${tracking}${historyHtml}</article>`;
       }).join("");
 
+      ordersEl.querySelectorAll(".component-thumbnail").forEach(image => {
+        image.addEventListener("error", () => { image.hidden = true; }, { once: true });
+      });
       ordersEl.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
         const copied = await copyText(button.dataset.copy);
         showToast(copied ? "Nomor resi disalin!" : "Gagal menyalin resi", copied ? "ok" : "err");

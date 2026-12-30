@@ -202,6 +202,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Varian Box resmi + kipas bawaan Wraith Stealth.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -219,6 +221,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Konfirmasi BIOS Ryzen 5000 Ready.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -236,6 +240,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Diserahkan saat komponen lain mulai tiba untuk dipasang & uji suhu.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -253,6 +259,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Konfigurasi Dual-Channel.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -270,6 +278,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "M.2 2280 untuk sistem & game.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -287,6 +297,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Konektor PCIe 6+2 pin untuk Radeon RX 480.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -304,6 +316,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Airflow 3 fan, panel samping tempered glass.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -321,6 +335,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "1920×1080 IPS 99% sRGB (tanpa speaker internal).",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -338,6 +354,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Paket kabel USB siap pakai.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -355,6 +373,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Termasuk tes nyala & pengecekan suhu RX 480 pembeli sebelum pelunasan.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -372,6 +392,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — aktifkan jika pembeli memilih item ini.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -389,6 +411,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — aktifkan jika pembeli memilih item ini.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -406,6 +430,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — monitor belum memiliki speaker bawaan.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -423,6 +449,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — colokan dual 3.5mm audio & mic terpisah.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -440,6 +468,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — alas karet anti-slip.",
+    imageUrl: "",
+    specs: "",
     history: []
   },
   {
@@ -457,6 +487,8 @@ export const DEFAULT_PUBLIC_ORDERS = [
     lastLocation: "",
     eta: "",
     publicNote: "Opsional — cadangan jika paket monitor tanpa kabel HDMI.",
+    imageUrl: "",
+    specs: "",
     history: []
   }
 ];
