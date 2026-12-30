@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pelacakan Pesanan Rakit PC — Ryzen 5 5500</title>
+  <meta name="description" content="Lihat progres rakitan dan pengiriman komponen PC Anda." />
+  <title>Pelacakan Pesanan Rakit PC</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,22 +13,19 @@
       <div class="hero-top">
         <div>
           <div class="eyebrow">Status Pesanan Real-Time</div>
-          <h1 id="proj-title">PC Gaming Ryzen 5 5500</h1>
-          <div class="subtitle" id="proj-subtitle">Full Set Siap Pakai • VGA Radeon RX 480 (Unit Milik Pembeli)</div>
+          <h1 id="proj-title">Pelacakan Rakit PC</h1>
+          <div class="subtitle" id="proj-subtitle">Masukkan kode pesanan untuk melihat progres rakitan Anda.</div>
         </div>
         <div class="hero-actions">
-          <a href="./admin.html" class="btn btn-ghost btn-sm">Panel Admin</a>
+          <a href="./galeri.html" class="btn btn-ghost btn-sm">Galeri Rakitan</a>
         </div>
       </div>
-
-      <div class="progress-panel">
+      <div class="progress-panel hidden" id="progress-panel">
         <div class="progress-head">
           <span id="progress-label">Memuat progres pesanan...</span>
           <strong id="progress-pct">0%</strong>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
-        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
         <div class="progress-meta">
           <span id="meta-buyer">Pesanan Rakitan PC</span>
           <span id="meta-updated">Terakhir diperbarui: -</span>
@@ -36,361 +34,290 @@
     </header>
 
     <div id="alert-area"></div>
-
-    <section class="kpi-grid">
-      <div class="kpi indigo">
-        <div class="kpi-label">Total Item Aktif</div>
-        <div class="kpi-value" id="kpi-total">0</div>
-        <div class="kpi-sub" id="kpi-total-sub">Termasuk VGA pembeli &amp; jasa rakit</div>
-      </div>
-      <div class="kpi green">
-        <div class="kpi-label">Sudah Tiba / Siap</div>
-        <div class="kpi-value" id="kpi-done">0</div>
-        <div class="kpi-sub">Komponen fisik &amp; VGA diterima</div>
-      </div>
-      <div class="kpi blue">
-        <div class="kpi-label">Dalam Pengiriman</div>
-        <div class="kpi-value" id="kpi-ship">0</div>
-        <div class="kpi-sub">Dikemas / dikirim / transit</div>
-      </div>
-      <div class="kpi amber">
-        <div class="kpi-label">Status Pembayaran</div>
-        <div class="kpi-value" style="font-size:15px;" id="kpi-dp-status">Menunggu</div>
-        <div class="kpi-sub" id="kpi-dp-sub">DP 80%</div>
-      </div>
+    <section class="summary-card" id="lookup-panel">
+      <h2>Cek Pesanan Anda</h2>
+      <p class="footnote">Masukkan kode pesanan yang diberikan Admin. Kode ini hanya membuka pesanan terkait.</p>
+      <form id="lookup-form" class="admin-bar" style="margin-top:12px;margin-bottom:0;">
+        <div class="field" style="flex:1;min-width:220px;">
+          <label for="order-code">Masukkan Kode Pesanan</label>
+          <input id="order-code" type="text" required autocomplete="off" placeholder="Contoh: order-abc123" />
+        </div>
+        <button class="btn btn-primary" type="submit">Buka Pesanan</button>
+      </form>
     </section>
 
-    <div class="toolbar">
-      <div class="filter-pills" id="filter-pills">
-        <button class="pill-btn active" data-filter="all">Semua Aktif</button>
-        <button class="pill-btn" data-filter="utama">Komponen Utama</button>
-        <button class="pill-btn" data-filter="shipping">Dalam Pengiriman</button>
-        <button class="pill-btn" data-filter="done">Sudah Tiba</button>
-        <button class="pill-btn" data-filter="opsional">Opsional</button>
+    <div id="order-view" class="hidden">
+      <section class="kpi-grid">
+        <div class="kpi indigo">
+          <div class="kpi-label">Total Item Aktif</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+          <div class="kpi-sub">Komponen pada pesanan ini</div>
+        </div>
+        <div class="kpi green">
+          <div class="kpi-label">Sudah Tiba / Siap</div>
+          <div class="kpi-value" id="kpi-done">0</div>
+          <div class="kpi-sub">Komponen diterima atau selesai</div>
+        </div>
+        <div class="kpi blue">
+          <div class="kpi-label">Dalam Pengiriman</div>
+          <div class="kpi-value" id="kpi-ship">0</div>
+          <div class="kpi-sub">Dikemas / dikirim / transit</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label">Status Pembayaran</div>
+          <div class="kpi-value" id="kpi-dp-status">Menunggu</div>
+          <div class="kpi-sub" id="kpi-dp-sub">DP</div>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <div class="filter-pills" id="filter-pills">
+          <button class="pill-btn active" data-filter="all">Semua Aktif</button>
+          <button class="pill-btn" data-filter="utama">Komponen Utama</button>
+          <button class="pill-btn" data-filter="shipping">Dalam Pengiriman</button>
+          <button class="pill-btn" data-filter="done">Sudah Tiba</button>
+          <button class="pill-btn" data-filter="opsional">Opsional</button>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btn-refresh" type="button">Muat Ulang</button>
       </div>
-      <button class="btn btn-outline btn-sm" id="btn-refresh">Muat Ulang</button>
+
+      <main class="cards-list" id="orders-container">
+        <div class="empty-state">Menghubungkan ke database pelacakan...</div>
+      </main>
+
+      <section class="summary-card" id="summary-section">
+        <h2>Ringkasan Estimasi &amp; Pembayaran</h2>
+        <div class="summary-grid">
+          <div class="sum-box">
+            <div class="lbl">Total Harga Paket</div>
+            <div class="val" id="sum-total">Rp0</div>
+            <div class="sub">Total paket pesanan ini</div>
+          </div>
+          <div class="sum-box">
+            <div class="lbl" id="sum-dp-lbl">DP</div>
+            <div class="val" id="sum-dp">Rp0</div>
+            <div class="sub" id="sum-dp-state">Menunggu DP</div>
+          </div>
+          <div class="sum-box">
+            <div class="lbl">Sisa Pelunasan</div>
+            <div class="val" id="sum-rem">Rp0</div>
+            <div class="sub">Estimasi sisa dari harga paket</div>
+          </div>
+        </div>
+        <div class="footnote" id="proj-note"></div>
+      </section>
     </div>
 
-    <main class="cards-list" id="orders-container">
-      <div class="empty-state">Menghubungkan ke database pelacakan...</div>
-    </main>
-
-    <section class="summary-card" id="summary-section">
-      <h2>Ringkasan Estimasi &amp; Pembayaran</h2>
-      <div class="summary-grid">
-        <div class="sum-box">
-          <div class="lbl">Total Harga Paket</div>
-          <div class="val" id="sum-total">Rp10.155.000</div>
-          <div class="sub">Komponen aktif + jasa rakit</div>
-        </div>
-        <div class="sum-box">
-          <div class="lbl" id="sum-dp-lbl">DP (80%)</div>
-          <div class="val" id="sum-dp">Rp8.124.000</div>
-          <div class="sub" id="sum-dp-state">Menunggu DP / Konfirmasi</div>
-        </div>
-        <div class="sum-box">
-          <div class="lbl">Sisa Pelunasan</div>
-          <div class="val" id="sum-rem">Rp2.031.000</div>
-          <div class="sub">Saat PC selesai dites &amp; siap diambil</div>
-        </div>
-      </div>
-      <div class="footnote" id="proj-note">
-        Estimasi pengiriman Jakarta ±4–8 hari &amp; Medan ±2–3 hari. Harga paket di luar ongkos kirim &amp; packing kayu.
-      </div>
-    </section>
-
     <footer class="site-footer">
-      <span>Halaman pelacakan resmi (mode baca pembeli)</span>
-      <span><a href="./admin.html">Login Admin</a></span>
+      <span>Halaman pelacakan pesanan (mode baca pembeli)</span>
+      <span><a href="./galeri.html">Galeri Rakitan</a> · <a href="./admin.html">Login Admin</a></span>
     </footer>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getFirestore,
-      collection,
-      doc,
-      onSnapshot,
-      query,
-      orderBy
+      collection, doc, getDoc, onSnapshot, orderBy, query, getFirestore
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import { firebaseConfig } from "./firebase-config.js";
     import {
-      getStagesForItem,
-      getStageIndex,
-      getStageLabel,
-      isItemCompleted,
-      isItemShipping,
-      statusBadgeClass,
-      getCourierLabel,
-      getCourierUrl,
-      getCekResiUrl,
-      get17TrackUrl,
-      esc,
-      formatIDR,
-      formatDateTimeID,
-      copyText,
-      showToast,
-      DEFAULT_PROJECT
+      getStagesForItem, getStageIndex, getStageLabel, isItemCompleted, isItemShipping,
+      statusBadgeClass, getCourierLabel, getCourierUrl, getCekResiUrl, get17TrackUrl,
+      esc, formatIDR, formatDateTimeID, copyText, showToast
     } from "./shared.js";
 
     const alertArea = document.getElementById("alert-area");
     const ordersEl = document.getElementById("orders-container");
-
-    let allOrders = [];
-    let currentProject = { ...DEFAULT_PROJECT };
+    const lookupPanel = document.getElementById("lookup-panel");
+    const orderView = document.getElementById("order-view");
+    let orderItems = [];
+    let orderSummary = {};
     let currentFilter = "all";
+    let stopSummary = null;
+    let stopItems = null;
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-    function showConfigError(msg) {
-      alertArea.innerHTML = `<div class="alert alert-warn">${esc(msg)}</div>`;
+    function showError(message) {
+      alertArea.innerHTML = `<div class="alert alert-warn">${esc(message)}</div>`;
     }
 
-    function originBadgeClass(origin) {
-      const o = String(origin || "").toLowerCase();
-      if (o.includes("medan")) return "origin-medan";
-      if (o.includes("pembeli")) return "origin-pembeli";
-      if (o.includes("workshop")) return "origin-workshop";
-      return "origin-jakarta";
-    }
-
-    function renderProject() {
-      const p = currentProject;
-      document.getElementById("proj-title").textContent = p.title || DEFAULT_PROJECT.title;
-      document.getElementById("proj-subtitle").textContent = p.subtitle || DEFAULT_PROJECT.subtitle;
+    function renderSummary() {
+      const p = orderSummary;
+      document.title = `${p.title || "Pesanan"} — Pelacakan Rakit PC`;
+      document.getElementById("proj-title").textContent = p.title || "Pesanan Rakit PC";
+      document.getElementById("proj-subtitle").textContent = p.subtitle || "";
       document.getElementById("meta-buyer").textContent = p.buyerLabel || "Pesanan Rakitan PC";
-      document.getElementById("meta-updated").textContent = "Terakhir diperbarui: " + formatDateTimeID(p.updatedAt);
+      document.getElementById("meta-updated").textContent = `Terakhir diperbarui: ${formatDateTimeID(p.updatedAt)}`;
       document.getElementById("proj-note").textContent = p.buildNote || "";
 
-      const activeItems = allOrders.filter(o => o.enabled !== false);
-      const calcTotal = activeItems.reduce((acc, it) => acc + (Number(it.buyerPrice) || 0), 0);
-      const totalPrice = Number(p.packagePrice) > 0 && calcTotal === 0 ? Number(p.packagePrice) : (calcTotal || Number(p.packagePrice) || 0);
-      const dpPct = Number(p.dpPercent) || 80;
-      const dpAmt = Number(p.dpAmount) > 0 ? Number(p.dpAmount) : Math.round(totalPrice * dpPct / 100);
-      const rem = Math.max(0, totalPrice - dpAmt);
-
+      const total = Number(p.packagePrice) || 0;
+      const dpPercent = Number(p.dpPercent) || 0;
+      const dpAmount = Number(p.dpAmount) || Math.round(total * dpPercent / 100);
       document.getElementById("kpi-dp-status").textContent = p.dpStatus || "Menunggu";
-      document.getElementById("kpi-dp-sub").textContent = `DP ${dpPct}% (${formatIDR(dpAmt)})`;
-      document.getElementById("sum-total").textContent = formatIDR(totalPrice);
-      document.getElementById("sum-dp-lbl").textContent = `DP (${dpPct}%)`;
-      document.getElementById("sum-dp").textContent = formatIDR(dpAmt);
+      document.getElementById("kpi-dp-sub").textContent = `DP ${dpPercent}% (${formatIDR(dpAmount)})`;
+      document.getElementById("sum-total").textContent = formatIDR(total);
+      document.getElementById("sum-dp-lbl").textContent = `DP (${dpPercent}%)`;
+      document.getElementById("sum-dp").textContent = formatIDR(dpAmount);
       document.getElementById("sum-dp-state").textContent = p.dpStatus || "Menunggu DP";
-      document.getElementById("sum-rem").textContent = formatIDR(rem);
-    }
-
-    function renderStatsAndProgress() {
-      const active = allOrders.filter(o => o.enabled !== false);
-      const done = active.filter(isItemCompleted).length;
-      const ship = active.filter(isItemShipping).length;
-      const pct = active.length ? Math.round((done / active.length) * 100) : 0;
-
-      document.getElementById("kpi-total").textContent = String(active.length);
-      document.getElementById("kpi-done").textContent = String(done);
-      document.getElementById("kpi-ship").textContent = String(ship);
-      document.getElementById("progress-label").textContent =
-        active.length === 0
-          ? "Belum ada komponen aktif yang dimasukkan"
-          : `${done} dari ${active.length} item sudah tiba / selesai tahapnya`;
-      document.getElementById("progress-pct").textContent = `${pct}%`;
-      document.getElementById("progress-fill").style.width = `${pct}%`;
+      document.getElementById("sum-rem").textContent = formatIDR(Math.max(0, total - dpAmount));
     }
 
     function renderStepper(item) {
       const stages = getStagesForItem(item);
-      const idx = getStageIndex(item);
-      return `<div class="stepper">
-        ${stages.map((s, i) => {
-          const cls = i < idx ? "done" : (i === idx ? (isItemCompleted(item) ? "done" : "current") : "");
-          return `<div class="step ${cls}">
-            <div class="step-dot"></div>
-            <div class="step-lbl">${esc(s.short)}</div>
-          </div>`;
-        }).join("")}
-      </div>`;
+      const index = getStageIndex(item);
+      return `<div class="stepper">${stages.map((stage, i) => {
+        const cls = i < index ? "done" : (i === index ? (isItemCompleted(item) ? "done" : "current") : "");
+        return `<div class="step ${cls}"><div class="step-dot"></div><div class="step-lbl">${esc(stage.short)}</div></div>`;
+      }).join("")}</div>`;
     }
 
     function renderOrders() {
-      renderStatsAndProgress();
-      renderProject();
+      const active = orderItems.filter(item => item.enabled !== false);
+      const done = active.filter(isItemCompleted).length;
+      const shipping = active.filter(isItemShipping).length;
+      const percent = active.length ? Math.round(done / active.length * 100) : 0;
+      document.getElementById("kpi-total").textContent = String(active.length);
+      document.getElementById("kpi-done").textContent = String(done);
+      document.getElementById("kpi-ship").textContent = String(shipping);
+      document.getElementById("progress-label").textContent = `${done} dari ${active.length} item sudah tiba / selesai tahapnya`;
+      document.getElementById("progress-pct").textContent = `${percent}%`;
+      document.getElementById("progress-fill").style.width = `${percent}%`;
+      renderSummary();
 
-      const active = allOrders.filter(o => o.enabled !== false);
-      let list = active;
-      if (currentFilter === "utama") {
-        list = active.filter(o => o.category === "utama" || o.category === "milik_pembeli" || o.category === "jasa");
-      } else if (currentFilter === "shipping") {
-        list = active.filter(isItemShipping);
-      } else if (currentFilter === "done") {
-        list = active.filter(isItemCompleted);
-      } else if (currentFilter === "opsional") {
-        list = active.filter(o => o.category === "opsional");
-      }
-
-      if (allOrders.length === 0) {
-        ordersEl.innerHTML = `<div class="empty-state">Data pesanan belum diinisialisasi oleh Admin. Silakan cek kembali beberapa saat lagi.</div>`;
+      let filtered = active;
+      if (currentFilter === "utama") filtered = active.filter(item => ["utama", "milik_pembeli", "jasa"].includes(item.category));
+      if (currentFilter === "shipping") filtered = active.filter(isItemShipping);
+      if (currentFilter === "done") filtered = active.filter(isItemCompleted);
+      if (currentFilter === "opsional") filtered = active.filter(item => item.category === "opsional");
+      if (orderItems.length === 0) {
+        ordersEl.innerHTML = `<div class="empty-state">Belum ada komponen pada pesanan ini.</div>`;
         return;
       }
-
-      if (list.length === 0) {
+      if (filtered.length === 0) {
         ordersEl.innerHTML = `<div class="empty-state">Tidak ada komponen pada filter ini.</div>`;
         return;
       }
 
-      ordersEl.innerHTML = list.map(item => {
-        const cardCls =
-          item.category === "milik_pembeli" ? "card buyer-card" :
-          item.category === "jasa" ? "card service-card" : "card";
-        const resi = (item.trackingNumber || "").trim();
-        const courierUrl = getCourierUrl(item.courier);
-        const hist = Array.isArray(item.history) ? [...item.history].reverse() : [];
-        const priceStr = item.category === "milik_pembeli" ? "Milik Pembeli" : formatIDR(item.buyerPrice);
-
-        const trackingHtml = (item.category !== "jasa") ? `
-          <div class="track-row">
-            <div class="track-info">
-              <div class="track-kv">
-                <span>Kurir</span>
-                <strong class="plain">${esc(getCourierLabel(item.courier))}</strong>
-              </div>
-              <div class="track-kv">
-                <span>Nomor Resi</span>
-                <strong>${resi ? esc(resi) : "Belum ada resi"}</strong>
-              </div>
-              <div class="track-kv">
-                <span>Posisi Terakhir</span>
-                <strong class="plain">${esc(item.lastLocation || "-")}</strong>
-              </div>
-              <div class="track-kv">
-                <span>Estimasi Tiba</span>
-                <strong class="plain">${esc(item.eta || "-")}</strong>
-              </div>
-            </div>
-            ${resi ? `
-              <div class="track-actions">
-                <button class="btn btn-outline btn-sm" data-copy="${esc(resi)}">Salin Resi</button>
-                ${courierUrl ? `<button class="btn btn-primary btn-sm" data-open-copy="${esc(courierUrl)}" data-resi="${esc(resi)}">Cek Kurir</button>` : ""}
-                <a class="btn btn-dark btn-sm" href="${esc(getCekResiUrl(resi))}" target="_blank" rel="noopener noreferrer">CekResi.com</a>
-                <a class="btn btn-outline btn-sm" href="${esc(get17TrackUrl(resi))}" target="_blank" rel="noopener noreferrer">17TRACK</a>
-              </div>
-            ` : ""}
-          </div>
-        ` : (item.lastLocation || item.eta ? `
-          <div class="track-row">
-            <div class="track-info">
-              <div class="track-kv"><span>Status Workshop</span><strong class="plain">${esc(item.lastLocation || "-")}</strong></div>
-              <div class="track-kv"><span>Target Selesai</span><strong class="plain">${esc(item.eta || "-")}</strong></div>
-            </div>
-          </div>
-        ` : "");
-
-        const historyHtml = hist.length > 0 ? `
-          <details class="history">
-            <summary>Riwayat Perjalanan (${hist.length} catatan)</summary>
-            <div class="history-list">
-              ${hist.map(h => `
-                <div class="hist-item">
-                  <div class="hist-time">${esc(formatDateTimeID(h.time))}</div>
-                  <div class="hist-head">${esc(getStageLabel(item, h.status))}${h.location ? ` • ${esc(h.location)}` : ""}</div>
-                  ${h.note ? `<div class="hist-note">${esc(h.note)}</div>` : ""}
-                </div>
-              `).join("")}
-            </div>
-          </details>
-        ` : "";
-
-        return `<article class="${cardCls}">
-          <div class="card-top">
-            <div class="card-title-block">
-              <div class="card-kicker">
-                <span class="comp-tag">${esc(item.component)}</span>
-                <span class="origin-badge ${originBadgeClass(item.origin)}">${esc(item.origin || "-")}</span>
-                ${item.category === "opsional" ? `<span class="opt-chip">Opsional</span>` : ""}
-              </div>
-              <h3>${esc(item.productName)}</h3>
-              ${item.publicNote ? `<div class="card-note">${esc(item.publicNote)}</div>` : ""}
-            </div>
-            <div class="card-right">
-              <span class="status-badge ${statusBadgeClass(item.status)}">${esc(getStageLabel(item))}</span>
-              <span class="price-tag">${esc(priceStr)}</span>
-            </div>
-          </div>
-          ${renderStepper(item)}
-          ${trackingHtml}
-          ${historyHtml}
-        </article>`;
+      ordersEl.innerHTML = filtered.map(item => {
+        const resi = String(item.trackingNumber || "").trim();
+        const history = Array.isArray(item.history) ? [...item.history].reverse() : [];
+        const cardClass = item.category === "milik_pembeli" ? "card buyer-card" : item.category === "jasa" ? "card service-card" : "card";
+        const tracking = item.category !== "jasa" || item.lastLocation || item.eta ? `
+          <div class="track-row"><div class="track-info">
+            ${item.category !== "jasa" ? `<div class="track-kv"><span>Kurir</span><strong class="plain">${esc(getCourierLabel(item.courier))}</strong></div>
+            <div class="track-kv"><span>Nomor Resi</span><strong>${resi ? esc(resi) : "Belum ada resi"}</strong></div>` : ""}
+            <div class="track-kv"><span>Posisi Terakhir</span><strong class="plain">${esc(item.lastLocation || "-")}</strong></div>
+            <div class="track-kv"><span>Estimasi Tiba</span><strong class="plain">${esc(item.eta || "-")}</strong></div>
+          </div>${resi ? `<div class="track-actions">
+            <button class="btn btn-outline btn-sm" data-copy="${esc(resi)}">Salin Resi</button>
+            ${getCourierUrl(item.courier) ? `<button class="btn btn-primary btn-sm" data-open-copy="${esc(getCourierUrl(item.courier))}" data-resi="${esc(resi)}">Cek Kurir</button>` : ""}
+            <a class="btn btn-dark btn-sm" href="${esc(getCekResiUrl(resi))}" target="_blank" rel="noopener noreferrer">CekResi.com</a>
+            <a class="btn btn-outline btn-sm" href="${esc(get17TrackUrl(resi))}" target="_blank" rel="noopener noreferrer">17TRACK</a>
+          </div>` : ""}</div>` : "";
+        const historyHtml = history.length ? `<details class="history"><summary>Riwayat Perjalanan (${history.length} catatan)</summary>
+          <div class="history-list">${history.map(entry => `<div class="hist-item">
+            <div class="hist-time">${esc(formatDateTimeID(entry.time))}</div>
+            <div class="hist-head">${esc(getStageLabel(item, entry.status))}${entry.location ? ` • ${esc(entry.location)}` : ""}</div>
+            ${entry.note ? `<div class="hist-note">${esc(entry.note)}</div>` : ""}
+          </div>`).join("")}</div></details>` : "";
+        return `<article class="${cardClass}">
+          <div class="card-top"><div class="card-title-block">
+            <div class="card-kicker"><span class="comp-tag">${esc(item.component || "Komponen")}</span><span class="origin-badge">${esc(item.origin || "-")}</span>
+            ${item.category === "opsional" ? `<span class="opt-chip">Opsional</span>` : ""}</div>
+            <h3>${esc(item.productName || "")}</h3>${item.publicNote ? `<div class="card-note">${esc(item.publicNote)}</div>` : ""}
+          </div><div class="card-right"><span class="status-badge ${statusBadgeClass(item.status)}">${esc(getStageLabel(item))}</span></div></div>
+          ${renderStepper(item)}${tracking}${historyHtml}</article>`;
       }).join("");
 
-      ordersEl.querySelectorAll("[data-copy]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const ok = await copyText(btn.dataset.copy);
-          showToast(ok ? "Nomor resi disalin!" : "Gagal menyalin resi", ok ? "ok" : "err");
-        });
-      });
-
-      ordersEl.querySelectorAll("[data-open-copy]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          await copyText(btn.dataset.resi);
-          showToast("Resi disalin! Silakan tempel di halaman kurir.", "ok");
-          window.open(btn.dataset.openCopy, "_blank", "noopener,noreferrer");
-        });
-      });
+      ordersEl.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
+        const copied = await copyText(button.dataset.copy);
+        showToast(copied ? "Nomor resi disalin!" : "Gagal menyalin resi", copied ? "ok" : "err");
+      }));
+      ordersEl.querySelectorAll("[data-open-copy]").forEach(button => button.addEventListener("click", async () => {
+        await copyText(button.dataset.resi);
+        window.open(button.dataset.openCopy, "_blank", "noopener,noreferrer");
+      }));
     }
 
-    document.getElementById("filter-pills").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-filter]");
-      if (!btn) return;
-      document.querySelectorAll("#filter-pills .pill-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentFilter = btn.dataset.filter;
+    function stopOrderListeners() {
+      if (stopSummary) stopSummary();
+      if (stopItems) stopItems();
+      stopSummary = null;
+      stopItems = null;
+    }
+
+    async function openOrder(orderId) {
+      const id = orderId.trim();
+      if (!id) return;
+      stopOrderListeners();
+      alertArea.innerHTML = "";
+      ordersEl.innerHTML = `<div class="empty-state">Memuat pesanan...</div>`;
+      lookupPanel.classList.add("hidden");
+      orderView.classList.remove("hidden");
+      document.getElementById("progress-panel").classList.remove("hidden");
+      try {
+        const summarySnap = await getDoc(doc(db, "orders", id));
+        if (!summarySnap.exists()) {
+          orderView.classList.add("hidden");
+          lookupPanel.classList.remove("hidden");
+          document.getElementById("progress-panel").classList.add("hidden");
+          showError("Kode pesanan tidak ditemukan. Periksa kembali kode yang diberikan Admin.");
+          return;
+        }
+        orderSummary = summarySnap.data();
+        renderSummary();
+        history.replaceState(null, "", `?order=${encodeURIComponent(id)}`);
+        stopSummary = onSnapshot(doc(db, "orders", id), snap => {
+          if (!snap.exists()) {
+            showError("Pesanan ini sudah tidak tersedia.");
+            return;
+          }
+          orderSummary = snap.data();
+          renderOrders();
+        }, error => showError(`Gagal memuat ringkasan pesanan: ${error.message}`));
+        const itemsQuery = query(collection(db, "orders", id, "items"), orderBy("sortOrder", "asc"));
+        stopItems = onSnapshot(itemsQuery, snapshot => {
+          orderItems = snapshot.docs.map(itemDoc => ({ id: itemDoc.id, ...itemDoc.data() }));
+          alertArea.innerHTML = "";
+          renderOrders();
+        }, error => {
+          console.error(error);
+          showError(`Gagal memuat komponen pesanan: ${error.message}`);
+        });
+      } catch (error) {
+        console.error(error);
+        orderView.classList.add("hidden");
+        lookupPanel.classList.remove("hidden");
+        document.getElementById("progress-panel").classList.add("hidden");
+        showError(error.code === "permission-denied"
+          ? "Akses ditolak. Pastikan firestore.rules terbaru sudah dipublikasikan di Firebase Console."
+          : `Gagal membuka pesanan: ${error.message}`);
+      }
+    }
+
+    document.getElementById("lookup-form").addEventListener("submit", event => {
+      event.preventDefault();
+      openOrder(document.getElementById("order-code").value);
+    });
+    document.getElementById("filter-pills").addEventListener("click", event => {
+      const button = event.target.closest("[data-filter]");
+      if (!button) return;
+      document.querySelectorAll("#filter-pills .pill-btn").forEach(pill => pill.classList.remove("active"));
+      button.classList.add("active");
+      currentFilter = button.dataset.filter;
       renderOrders();
     });
+    document.getElementById("btn-refresh").addEventListener("click", () => location.reload());
 
-    document.getElementById("btn-refresh").addEventListener("click", () => {
-      location.reload();
-    });
-
-    // Check placeholder firebaseConfig
     if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("ISI_")) {
-      showConfigError("File firebase-config.js belum diisi lengkap. Silakan lengkapi nilai firebaseConfig dari Firebase Console terlebih dahulu.");
-      ordersEl.innerHTML = `<div class="empty-state">Menunggu konfigurasi Firebase di <code>firebase-config.js</code>.</div>`;
+      showError("Konfigurasi Firebase belum lengkap. Periksa firebase-config.js.");
     } else {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-
-      onSnapshot(
-        doc(db, "settings", "project"),
-        (snap) => {
-          if (snap.exists()) {
-            currentProject = { ...DEFAULT_PROJECT, ...snap.data() };
-          }
-          renderProject();
-        },
-        (err) => {
-          console.error(err);
-          if (err.code === "permission-denied") {
-            showConfigError("Firestore Rules belum dipasang. Silakan tempel isi file firestore.rules ke menu Firestore Database → Rules di Firebase Console lalu klik Publish.");
-          } else {
-            showConfigError("Gagal membaca info proyek: " + err.message);
-          }
-        }
-      );
-
-      onSnapshot(
-        query(collection(db, "orders"), orderBy("sortOrder", "asc")),
-        (snap) => {
-          alertArea.innerHTML = "";
-          allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          renderOrders();
-        },
-        (err) => {
-          console.error(err);
-          if (err.code === "permission-denied") {
-            showConfigError("Akses ditolak oleh Firestore Security Rules. Pastikan isi file firestore.rules sudah dipublikasikan di Firebase Console.");
-            ordersEl.innerHTML = `<div class="empty-state">Database terkunci. Publikasikan <code>firestore.rules</code> terlebih dahulu.</div>`;
-          } else {
-            showConfigError("Gagal memuat daftar pesanan: " + err.message);
-          }
-        }
-      );
+      const initialOrder = new URLSearchParams(location.search).get("order");
+      if (initialOrder) {
+        document.getElementById("order-code").value = initialOrder;
+        openOrder(initialOrder);
+      }
     }
   </script>
 </body>

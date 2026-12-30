@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Galeri hasil rakitan PC." />
+  <title>Galeri Rakitan PC</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">Portofolio</div>
+          <h1>Galeri Rakitan</h1>
+          <div class="subtitle">Pilihan hasil rakitan PC yang telah dipublikasikan.</div>
+        </div>
+        <div class="hero-actions"><a href="./index.html" class="btn btn-ghost btn-sm">Cek Pesanan</a></div>
+      </div>
+    </header>
+    <div id="gallery-alert"></div>
+    <main id="gallery-grid" class="gallery-grid">
+      <div class="empty-state">Memuat galeri...</div>
+    </main>
+    <footer class="site-footer">
+      <span>Ingin melihat status rakitan Anda?</span>
+      <span><a href="./index.html">Kembali ke cek pesanan</a></span>
+    </footer>
+  </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, onSnapshot, orderBy, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+    import { esc, safeUrl } from "./shared.js";
+
+    const grid = document.getElementById("gallery-grid");
+    const alert = document.getElementById("gallery-alert");
+    if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("ISI_")) {
+      grid.innerHTML = `<div class="empty-state">Konfigurasi Firebase belum lengkap.</div>`;
+    } else {
+      const db = getFirestore(initializeApp(firebaseConfig));
+      const galleryQuery = query(collection(db, "gallery"), where("published", "==", true), orderBy("date", "desc"));
+      onSnapshot(galleryQuery, snapshot => {
+        if (snapshot.empty) {
+          grid.innerHTML = `<div class="empty-state">Belum ada rakitan yang dipublikasikan.</div>`;
+          return;
+        }
+        grid.innerHTML = snapshot.docs.map(entry => {
+          const build = entry.data();
+          const imageUrl = String(build.imageUrl || "");
+          const safeImage = imageUrl.startsWith("./assets/gallery/") ? imageUrl : safeUrl(imageUrl);
+          const specs = Array.isArray(build.specs) ? build.specs.join(" · ") : String(build.specs || "");
+          return `<article class="card gallery-card">
+            ${safeImage ? `<img class="gallery-image" src="${esc(safeImage)}" alt="${esc(build.title || "Hasil rakitan PC")}" loading="lazy" />` : ""}
+            <div class="gallery-content">
+              <h2>${esc(build.title || "Rakitan PC")}</h2>
+              ${specs ? `<div class="gallery-specs">${esc(specs)}</div>` : ""}
+              ${build.performanceNote ? `<p class="gallery-note">${esc(build.performanceNote)}</p>` : ""}
+              <div class="gallery-meta">${esc(build.city || "")}${build.city && build.date ? " · " : ""}${esc(build.date || "")}</div>
+            </div>
+          </article>`;
+        }).join("");
+      }, error => {
+        console.error(error);
+        grid.innerHTML = `<div class="empty-state">Galeri gagal dimuat.</div>`;
+        alert.innerHTML = `<div class="alert alert-warn">Gagal memuat galeri: ${esc(error.message)}. Periksa publikasi firestore.rules.</div>`;
+      });
+    }
+  </script>
+</body>
+</html>

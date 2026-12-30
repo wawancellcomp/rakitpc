@@ -6,21 +6,29 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'CqJzUspZYBcL2NnkCKx6ZN9rwHr2';
     }
 
-    // Ringkasan proyek publik (read-only bagi pembeli, edit hanya Admin)
-    match /settings/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // Daftar komponen & status pelacakan paket publik (read-only bagi pembeli, edit hanya Admin)
+    // Order IDs are private lookup keys: buyers can fetch one known document, not list orders.
     match /orders/{orderId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow write: if isAdmin();
+
+      // Listing is limited to the items subcollection under a known order ID.
+      match /items/{itemId} {
+        allow get, list: if true;
+        allow write: if isAdmin();
+      }
     }
 
-    // Data sensitif Admin: harga modal, link toko Shopee, nama toko, 5 digit HP JNE, catatan internal
+    // Sensitive purchase data is only stored in per-item private documents.
     match /orders_private/{orderId} {
-      allow read, write: if isAdmin();
+      match /items/{itemId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    match /gallery/{buildId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
     }
 
     // Tolak seluruh koleksi lainnya secara default
